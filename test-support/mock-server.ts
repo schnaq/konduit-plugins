@@ -25,7 +25,14 @@ createServer((request, response) => {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
-      const model = (JSON.parse(body) as { model: string }).model;
+      let model: string;
+      try {
+        model = (JSON.parse(body) as { model: string }).model;
+      } catch {
+        response.writeHead(400, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: { code: "invalid_json", message: "body is not JSON" } }));
+        return;
+      }
       const chunk = (delta: object, finish: string | null) =>
         `data: ${JSON.stringify({ id: "chatcmpl-mock", object: "chat.completion.chunk", created: 0, model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
       response.writeHead(200, { "content-type": "text/event-stream" });

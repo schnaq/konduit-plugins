@@ -2,6 +2,7 @@
 // plugins only differ in the shape their host wants. This package is bundled
 // into each plugin's build and is not published on its own.
 
+export const KONDUIT_PROVIDER_ID = "konduit";
 export const KONDUIT_BASE_URL = "https://api.konduit.eu/v1";
 export const KONDUIT_API_KEY_ENV = "KONDUIT_API_KEY";
 export const KONDUIT_BASE_URL_ENV = "KONDUIT_BASE_URL";
@@ -32,9 +33,11 @@ export type ChatModel = {
   id: string;
   name: string;
   contextWindow: number;
-  /** null when the operator publishes no output cap. */
-  maxOutputTokens: number | null;
+  /** The published output cap, else min(8192, context window / 4); never above the context window. */
+  maxOutputTokens: number;
   reasoning: boolean;
+  /** Still served, but konduit plans to retire it. */
+  deprecated: boolean;
   tools: boolean;
   vision: boolean;
   cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
@@ -45,11 +48,22 @@ const DEPLOYMENT_ID = /^[a-z0-9-]+\/[^:@]+(:[a-z0-9.-]+)?$/;
 const PRICING_UNIT = "micro_eur_per_million_tokens";
 // deprecated still answers; retired and unknown statuses are not advertised.
 const SERVABLE_STATUS = new Set(["active", "deprecated"]);
+// konduit reports no output cap for some deployments, and agents send this
+// number as max_tokens on every request. Too high and an upstream with an
+// unpublished smaller cap rejects the request; too low only shortens one reply.
+// A quarter of a small window leaves the rest for the prompt, which the agent
+// sends alongside the cap.
+export const FALLBACK_MAX_OUTPUT_TOKENS = 8192;
+const fallbackMaxOutputTokens = (contextWindow: number) =>
+  Math.min(FALLBACK_MAX_OUTPUT_TOKENS, Math.floor(contextWindow / 4));
+
+const eur = (micro: number | null | undefined) => (micro ?? 0) / 1_000_000;
+const positiveInteger = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0;
 
 /**
  * The chat deployments a coding agent can use, sorted by id. A row this code
- * cannot read (unknown id grammar or pricing unit) is skipped, so one odd
- * deployment never hides the rest of the catalogue.
+ * cannot read (unknown id grammar or pricing unit, no usable context window)
+ * is skipped, so one odd deployment never hides the rest of the catalogue.
  */
 export function toChatModels(models: KonduitModel[]): ChatModel[] {
   return models
@@ -58,16 +72,18 @@ export function toChatModels(models: KonduitModel[]): ChatModel[] {
         model.modality === "chat" &&
         SERVABLE_STATUS.has(model.deployment?.status) &&
         DEPLOYMENT_ID.test(model.id) &&
-        model.pricing?.unit === PRICING_UNIT,
+        model.pricing?.unit === PRICING_UNIT &&
+        positiveInteger(model.context_window),
     )
-    .map((model) => {
-      const eur = (micro: number | null | undefined) => (micro ?? 0) / 1_000_000;
-      return {
+    .map((model) => ({
         id: model.id,
         name: model.display_name || model.id,
         contextWindow: model.context_window,
-        maxOutputTokens: model.max_output_tokens,
+        maxOutputTokens: positiveInteger(model.max_output_tokens)
+          ? Math.min(model.max_output_tokens, model.context_window)
+          : fallbackMaxOutputTokens(model.context_window),
         reasoning: model.reasoning === true,
+        deprecated: model.deployment.status === "deprecated",
         tools: model.capabilities?.tools === true,
         vision: model.capabilities?.vision === true,
         cost: {
@@ -76,21 +92,26 @@ export function toChatModels(models: KonduitModel[]): ChatModel[] {
           cacheRead: eur(model.pricing.cache_read),
           cacheWrite: eur(model.pricing.cache_write),
         },
-      };
-    })
+    }))
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** GET {baseUrl}/models with the key; throws on any non-2xx or unreadable body. */
+/**
+ * GET {baseUrl}/models with the key; throws on any non-2xx or unreadable body.
+ * Always bounded by a timeout, because both hosts wait for this at startup.
+ */
 export async function fetchChatModels(options: {
   apiKey: string;
-  baseUrl?: string;
+  /** As resolveBaseUrl returns it. */
+  baseUrl: string;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }): Promise<ChatModel[]> {
-  const baseUrl = normalizeBaseUrl(options.baseUrl);
+  const { baseUrl } = options;
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? 5000);
   const response = await fetch(`${baseUrl}/models`, {
     headers: { Authorization: `Bearer ${options.apiKey}` },
-    signal: options.signal ?? AbortSignal.timeout(5000),
+    signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
   });
   if (!response.ok) {
     throw new Error(`konduit: GET ${baseUrl}/models answered ${response.status}`);
@@ -102,6 +123,8 @@ export async function fetchChatModels(options: {
   return toChatModels(body.data);
 }
 
-export function normalizeBaseUrl(baseUrl: string | undefined): string {
-  return (baseUrl?.trim() || KONDUIT_BASE_URL).replace(/\/+$/, "");
+/** The explicit base URL, else KONDUIT_BASE_URL from the environment, else the public API. */
+export function resolveBaseUrl(explicit?: string): string {
+  const baseUrl = explicit?.trim() || process.env[KONDUIT_BASE_URL_ENV]?.trim() || KONDUIT_BASE_URL;
+  return baseUrl.replace(/\/+$/, "");
 }

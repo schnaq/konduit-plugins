@@ -1,0 +1,48 @@
+{
+  "name": "@konduiteu/pi",
+  "version": "0.1.0",
+  "description": "konduit (EU AI inference gateway) as a model provider for the pi coding agent",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi-coding-agent",
+    "konduit",
+    "llm",
+    "eu"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/schnaq/konduit-plugins.git",
+    "directory": "packages/pi"
+  },
+  "homepage": "https://konduit.eu",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "files": [
+    "dist"
+  ],
+  "pi": {
+    "extensions": [
+      "./dist/index.js"
+    ]
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/index.js --external:@earendil-works/*",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@konduiteu/catalog": "*"
+  }
+}

@@ -50,7 +50,8 @@ The first of these that is present wins: a key stored through `/connect` or
 `auth login`, then `KONDUIT_API_KEY`, then the `apiKey` option. Without any key
 the plugin stays silent and konduit only shows up in `/connect`.
 
-A key created without scopes is unrestricted. A key that carries scopes needs:
+Give the key these two scopes when you create it (an older key that has no
+scopes at all is unrestricted):
 
 | Scope | What stops working without it |
 | --- | --- |
@@ -69,6 +70,8 @@ opencode run --model konduit/scaleway/gpt-oss-120b "say OK"
 
 or pick one with `/models` in the TUI. Model ids are konduit's deployment
 ids behind `konduit/`, for example `konduit/hetzner/qwen3.6-35b-a3b:fp8`.
+konduit serves some models from several operators, so each name in the picker
+says who runs it: `GPT-OSS 120B (STACKIT)`, `Qwen3.6 35B (Hetzner, fp8)`.
 
 The list is read when opencode starts, when you connect or switch a konduit
 key, and every five minutes after that. If konduit cannot be reached, the

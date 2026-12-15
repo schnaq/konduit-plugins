@@ -33,7 +33,6 @@ jobs:
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already on npm"
             else
-              # No --provenance: npm refuses it from a private repository.
               npm publish --workspace "$name" --access public
             fi
           done

@@ -16,12 +16,18 @@ export function konduitModel(overrides: Partial<KonduitModel> & { id: string }):
 }
 
 export const FIXTURE_MODELS: KonduitModel[] = [
-  konduitModel({ id: "scaleway/gpt-oss-120b", display_name: "GPT-OSS 120B", reasoning: true }),
+  konduitModel({
+    id: "scaleway/gpt-oss-120b",
+    display_name: "GPT-OSS 120B",
+    reasoning: true,
+    deployment: { status: "active", provider_display_name: "Scaleway", variant: null },
+  }),
   konduitModel({
     id: "hetzner/qwen3.6-35b-a3b:fp8",
     display_name: "Qwen3.6 35B",
     context_window: 262144,
     max_output_tokens: null,
+    deployment: { status: "active", provider_display_name: "Hetzner", variant: "fp8" },
     capabilities: { streaming: true, tools: true, json_mode: true, vision: true },
     pricing: { currency: "EUR", unit: "micro_eur_per_million_tokens", input: 250000, output: 1500000, cache_read: 25000 },
   }),

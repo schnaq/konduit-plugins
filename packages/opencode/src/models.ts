@@ -60,7 +60,7 @@ export function providerInfo(baseURL: string, apiKey?: string): Provider.Info {
     package: "@opencode/ai/providers/openai-compatible",
     // Inherited by every model. For an unknown host opencode sends the cap as
     // max_completion_tokens, which konduit forwards untouched to upstreams
-    // that only all know max_tokens.
+    // that all know max_tokens.
     compatibility: { maxTokensField: "max_tokens" },
     settings: apiKey ? { baseURL, apiKey } : { baseURL },
   };

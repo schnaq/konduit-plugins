@@ -22,7 +22,7 @@ describe("toPiModels", () => {
 
   it("maps limits, reasoning and prices through unchanged", () => {
     expect(byId("scaleway/gpt-oss-120b")).toMatchObject({
-      name: "GPT-OSS 120B",
+      name: "GPT-OSS 120B (Scaleway)",
       api: "openai-completions",
       provider: "konduit",
       baseUrl: BASE,

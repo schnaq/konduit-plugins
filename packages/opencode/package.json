@@ -1,0 +1,53 @@
+{
+  "name": "@konduiteu/opencode",
+  "version": "0.1.0",
+  "description": "opencode provider plugin for konduit, the EU AI inference gateway",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "konduit",
+    "llm",
+    "openai-compatible"
+  ],
+  "homepage": "https://konduit.eu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/schnaq/konduit-plugins.git",
+    "directory": "packages/opencode"
+  },
+  "bugs": {
+    "email": "info@konduit.eu"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "opencode": ">=2.5.1 <3"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=node --target=node22 --external:@opencode/plugin --outfile=dist/index.js",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": "^2.5.1"
+  },
+  "peerDependenciesMeta": {
+    "@opencode/plugin": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@konduiteu/catalog": "^0.0.0",
+    "@opencode/plugin": "^2.5.1"
+  }
+}

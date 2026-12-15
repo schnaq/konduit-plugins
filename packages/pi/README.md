@@ -23,8 +23,9 @@ either of these:
 - run `pi`, type `/login`, choose "Sign in with an API key" and then konduit.
   pi stores the key in `~/.pi/agent/auth.json`.
 
-A stored login wins over the environment variable. A key created without
-scopes is unrestricted. A key that carries scopes needs:
+A stored login wins over the environment variable. Give the key these two
+scopes when you create it (an older key that has no scopes at all is
+unrestricted):
 
 | Scope | What stops working without it |
 | --- | --- |

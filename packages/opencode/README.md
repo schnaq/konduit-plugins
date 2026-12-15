@@ -50,7 +50,8 @@ The first of these that is present wins: a key stored through `/connect` or
 `auth login`, then `KONDUIT_API_KEY`, then the `apiKey` option. Without any key
 the plugin stays silent and konduit only shows up in `/connect`.
 
-A key created without scopes is unrestricted. A key that carries scopes needs:
+Give the key these two scopes when you create it (an older key that has no
+scopes at all is unrestricted):
 
 | Scope | What stops working without it |
 | --- | --- |

@@ -25,12 +25,13 @@ export type KonduitModel = {
     cache_read?: number;
     cache_write?: number;
   };
-  deployment: { status: string };
+  deployment: { status: string; provider_display_name?: string; variant?: string | null };
 };
 
 /** A servable chat deployment with prices in EUR per million tokens. */
 export type ChatModel = {
   id: string;
+  /** The model and who runs it, e.g. "GPT-OSS 120B (STACKIT)". */
   name: string;
   contextWindow: number;
   /** The published output cap, else min(8192, context window / 4); never above the context window. */
@@ -57,6 +58,15 @@ export const FALLBACK_MAX_OUTPUT_TOKENS = 8192;
 const fallbackMaxOutputTokens = (contextWindow: number) =>
   Math.min(FALLBACK_MAX_OUTPUT_TOKENS, Math.floor(contextWindow / 4));
 
+// konduit serves one model from several operators under one display name, and
+// an agent's picker shows only the name. Without the operator, and the variant
+// where one operator runs two, the entries cannot be told apart.
+function displayName(model: KonduitModel): string {
+  const operator = model.deployment.provider_display_name || model.id.slice(0, model.id.indexOf("/"));
+  const variant = model.deployment.variant;
+  return `${model.display_name || model.id} (${variant ? `${operator}, ${variant}` : operator})`;
+}
+
 const eur = (micro: number | null | undefined) => (micro ?? 0) / 1_000_000;
 const positiveInteger = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0;
 
@@ -77,7 +87,7 @@ export function toChatModels(models: KonduitModel[]): ChatModel[] {
     )
     .map((model) => ({
         id: model.id,
-        name: model.display_name || model.id,
+        name: displayName(model),
         contextWindow: model.context_window,
         maxOutputTokens: positiveInteger(model.max_output_tokens)
           ? Math.min(model.max_output_tokens, model.context_window)

@@ -17,7 +17,7 @@ describe("toOpencodeModel", () => {
       id: "scaleway/gpt-oss-120b",
       modelID: "scaleway/gpt-oss-120b",
       providerID: "konduit",
-      name: "GPT-OSS 120B",
+      name: "GPT-OSS 120B (Scaleway)",
       status: "active",
       enabled: true,
       variants: [],

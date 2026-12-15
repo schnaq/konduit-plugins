@@ -14,13 +14,23 @@ describe("toChatModels", () => {
   it("converts micro-EUR prices and reads capabilities", () => {
     const [qwen] = toChatModels(FIXTURE_MODELS);
     expect(qwen).toMatchObject({
-      name: "Qwen3.6 35B",
+      name: "Qwen3.6 35B (Hetzner, fp8)",
       contextWindow: 262144,
       maxOutputTokens: 8192,
       vision: true,
       tools: true,
       cost: { input: 0.25, output: 1.5, cacheRead: 0.025, cacheWrite: 0 },
     });
+  });
+
+  it("names the operator, so one model served by two of them stays apart", () => {
+    const names = toChatModels([
+      konduitModel({ id: "stackit/gpt-oss-120b", display_name: "GPT-OSS 120B", deployment: { status: "active", provider_display_name: "STACKIT", variant: null } }),
+      konduitModel({ id: "scaleway/gpt-oss-120b", display_name: "GPT-OSS 120B", deployment: { status: "active", provider_display_name: "Scaleway" } }),
+      // No display name for the operator: the provider slug of the id stands in.
+      konduitModel({ id: "mistral/codestral-2508", display_name: "Codestral", deployment: { status: "active" } }),
+    ]).map((model) => model.name);
+    expect(names).toEqual(["Codestral (mistral)", "GPT-OSS 120B (Scaleway)", "GPT-OSS 120B (STACKIT)"]);
   });
 
   it("skips rows it cannot read instead of failing the whole list", () => {

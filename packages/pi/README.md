@@ -48,7 +48,8 @@ pi --provider konduit --model scaleway/gpt-oss-120b
 pi -p "say OK" --provider konduit --model scaleway/gpt-oss-120b
 ```
 
-or run `/model` in pi and search for `konduit`.
+or run `/model` in pi and search for `konduit`. konduit serves some models from
+several operators, so each name says who runs it: `GPT-OSS 120B (STACKIT)`.
 
 ## When the model list is filled
 

@@ -35,6 +35,9 @@ KONDUIT_API_KEY=kdt-test KONDUIT_BASE_URL=http://127.0.0.1:8787/v1 pi -e package
 
 Bump `version` in the packages that changed, merge, then push a tag
 `v<version>`. The release workflow publishes every package whose version npm
-does not have yet. It needs the repository secret `NPM_TOKEN`.
+does not have yet. It authenticates with npm trusted publishing (OIDC), so no
+npm token is stored anywhere. A new package must be published once by hand and
+then trusted with `npm trust github <package> --file release.yml --repo
+schnaq/konduit-plugins --allow-publish`.
 
 Questions: info@konduit.eu

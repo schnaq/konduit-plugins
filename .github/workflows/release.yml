@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # npm trusted publishing (OIDC)
 
 jobs:
   npm:
@@ -25,13 +26,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Publish what npm does not have
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::Secret NPM_TOKEN is not set for this repository"
-            exit 1
-          fi
           for dir in packages/*; do
             name=$(node -p "require('./$dir/package.json').name")
             version=$(node -p "require('./$dir/package.json').version")

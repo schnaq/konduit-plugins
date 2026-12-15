@@ -31,4 +31,10 @@ node test-support/mock-server.ts 8787
 KONDUIT_API_KEY=kdt-test KONDUIT_BASE_URL=http://127.0.0.1:8787/v1 pi -e packages/pi --list-models konduit
 ```
 
+## Release
+
+Bump `version` in the packages that changed, merge, then push a tag
+`v<version>`. The release workflow publishes every package whose version npm
+does not have yet. It needs the repository secret `NPM_TOKEN`.
+
 Questions: info@konduit.eu

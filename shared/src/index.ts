@@ -33,9 +33,11 @@ export type ChatModel = {
   id: string;
   name: string;
   contextWindow: number;
-  /** The published output cap, or FALLBACK_MAX_OUTPUT_TOKENS; never above the context window. */
+  /** The published output cap, else min(8192, context window / 4); never above the context window. */
   maxOutputTokens: number;
   reasoning: boolean;
+  /** Still served, but konduit plans to retire it. */
+  deprecated: boolean;
   tools: boolean;
   vision: boolean;
   cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
@@ -49,14 +51,19 @@ const SERVABLE_STATUS = new Set(["active", "deprecated"]);
 // konduit reports no output cap for some deployments, and agents send this
 // number as max_tokens on every request. Too high and an upstream with an
 // unpublished smaller cap rejects the request; too low only shortens one reply.
+// A quarter of a small window leaves the rest for the prompt, which the agent
+// sends alongside the cap.
 export const FALLBACK_MAX_OUTPUT_TOKENS = 8192;
+const fallbackMaxOutputTokens = (contextWindow: number) =>
+  Math.min(FALLBACK_MAX_OUTPUT_TOKENS, Math.floor(contextWindow / 4));
 
 const eur = (micro: number | null | undefined) => (micro ?? 0) / 1_000_000;
+const positiveInteger = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0;
 
 /**
  * The chat deployments a coding agent can use, sorted by id. A row this code
- * cannot read (unknown id grammar or pricing unit) is skipped, so one odd
- * deployment never hides the rest of the catalogue.
+ * cannot read (unknown id grammar or pricing unit, no usable context window)
+ * is skipped, so one odd deployment never hides the rest of the catalogue.
  */
 export function toChatModels(models: KonduitModel[]): ChatModel[] {
   return models
@@ -65,14 +72,18 @@ export function toChatModels(models: KonduitModel[]): ChatModel[] {
         model.modality === "chat" &&
         SERVABLE_STATUS.has(model.deployment?.status) &&
         DEPLOYMENT_ID.test(model.id) &&
-        model.pricing?.unit === PRICING_UNIT,
+        model.pricing?.unit === PRICING_UNIT &&
+        positiveInteger(model.context_window),
     )
     .map((model) => ({
         id: model.id,
         name: model.display_name || model.id,
         contextWindow: model.context_window,
-        maxOutputTokens: Math.min(model.max_output_tokens ?? FALLBACK_MAX_OUTPUT_TOKENS, model.context_window),
+        maxOutputTokens: positiveInteger(model.max_output_tokens)
+          ? Math.min(model.max_output_tokens, model.context_window)
+          : fallbackMaxOutputTokens(model.context_window),
         reasoning: model.reasoning === true,
+        deprecated: model.deployment.status === "deprecated",
         tools: model.capabilities?.tools === true,
         vision: model.capabilities?.vision === true,
         cost: {

@@ -39,6 +39,10 @@ describe("toOpencodeModel", () => {
     });
   });
 
+  it("marks deprecated deployments with opencode's deprecated status", () => {
+    expect(byId("scaleway/pixtral-12b-2409").status).toBe("deprecated");
+  });
+
   it("reports no tool support when the deployment has none", () => {
     const [chat] = toChatModels(FIXTURE_MODELS);
     if (!chat) throw new Error("fixture is empty");
@@ -53,6 +57,7 @@ describe("providerInfo", () => {
       name: "konduit",
       activation: "enabled",
       package: "@opencode/ai/providers/openai-compatible",
+      compatibility: { maxTokensField: "max_tokens" },
       settings: { baseURL: "http://127.0.0.1:8787/v1" },
     });
   });

@@ -56,7 +56,8 @@ pi's one-shot commands (`--list-models`, `-p`) do not fetch model lists from the
 network; they read the list pi saved earlier. So:
 
 - With `KONDUIT_API_KEY` set, the extension fetches the list itself while pi
-  starts (3 second limit), so even a first run in CI sees the models.
+  starts (3 second limit), so even a first run in CI sees the models. A failed
+  fetch prints one warning on stderr.
 - With a stored login, `/login` fetches and saves the list right away, and pi
   refreshes it each time you start interactive mode.
 - Without any key, pi starts normally and konduit shows no models, but it is
@@ -71,15 +72,20 @@ konduit bills in EUR per million tokens. The extension passes those numbers to
 pi unchanged, and pi labels every price in dollars and does not convert. Read
 the `$` in pi's cost display as EUR.
 
-If a deployment publishes no output cap, pi's limit is 8192 tokens.
+If a deployment publishes no output cap, pi's limit is 8192 tokens, or a
+quarter of the context window if that is smaller.
 
 ## Request settings
 
 konduit forwards request fields it does not know untouched to open-weight
-upstreams, and the `developer` role and `store` belong to OpenAI. So the
-extension sets, on every model: `supportsStore: false`,
-`supportsDeveloperRole: false`, `maxTokensField: "max_tokens"` and
+upstreams, and the `developer` role and `store` belong to OpenAI. Not every
+upstream is known to accept `reasoning_effort` either. So the extension sets,
+on every model: `supportsStore: false`, `supportsDeveloperRole: false`,
+`supportsReasoningEffort: false`, `maxTokensField: "max_tokens"` and
 `supportsUsageInStreaming: true`. Everything else stays at pi's defaults.
+
+pi's thinking level therefore has no effect on konduit models: reasoning
+models still reason, at their default effort.
 
 ## Without the extension: `models.json` only
 
@@ -99,6 +105,7 @@ comes from the environment variable or from `/login`:
       "compat": {
         "supportsStore": false,
         "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false,
         "maxTokensField": "max_tokens",
         "supportsUsageInStreaming": true
       },

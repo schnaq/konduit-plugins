@@ -8,10 +8,15 @@ import type { Model } from "@earendil-works/pi-ai/compat";
 //   already defaults to false here; stated so it does not hinge on detection.
 // - maxTokensField: konduit reads both names but forwards them untouched, and
 //   `max_tokens` is the one every upstream knows.
+// - supportsReasoningEffort: reasoning_effort is forwarded untouched too, and
+//   not every upstream is known to accept it; models reason at their default.
 // - supportsUsageInStreaming: konduit honours stream_options.include_usage.
+// Nothing else OpenAI-only goes out by default: strict tool schemas are off for
+// unknown hosts, and prompt_cache_key/retention only with PI_CACHE_RETENTION=long.
 const COMPAT = {
   supportsStore: false,
   supportsDeveloperRole: false,
+  supportsReasoningEffort: false,
   maxTokensField: "max_tokens",
   supportsUsageInStreaming: true,
 } as const;

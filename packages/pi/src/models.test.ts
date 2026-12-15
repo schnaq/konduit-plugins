@@ -46,6 +46,7 @@ describe("toPiModels", () => {
     expect(byId("scaleway/gpt-oss-120b").compat).toEqual({
       supportsStore: false,
       supportsDeveloperRole: false,
+      supportsReasoningEffort: false,
       maxTokensField: "max_tokens",
       supportsUsageInStreaming: true,
     });

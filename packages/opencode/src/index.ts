@@ -30,7 +30,7 @@ const plugin: Plugin.Plugin = {
     // Registered even without a key, so konduit shows up in /connect and
     // `opencode auth login`. Listing the env var makes it a connection too,
     // which opencode ranks after a stored key.
-    await ctx.integration.transform((editor) => {
+    const integrationTransform = await ctx.integration.transform((editor) => {
       editor.update(PROVIDER_ID, (integration) => {
         integration.name = PROVIDER_NAME;
       });
@@ -39,7 +39,7 @@ const plugin: Plugin.Plugin = {
     });
 
     let inventory: Inventory | undefined;
-    await ctx.provider.transform((editor) => {
+    const providerTransform = await ctx.provider.transform((editor) => {
       if (!inventory) return;
       editor.add({
         // Without a connection the models were listed with the option key.
@@ -53,9 +53,8 @@ const plugin: Plugin.Plugin = {
 
     const resolveKey = async () => {
       const connection = await ctx.integration.connection.active(PROVIDER_ID);
-      const credential = connection
-        ? await ctx.integration.connection.resolve(connection).catch(() => undefined)
-        : undefined;
+      // A failed resolve throws, so the poll keeps the last list instead of clearing it.
+      const credential = connection ? await ctx.integration.connection.resolve(connection) : undefined;
       if (connection && credential?.type === "key") return { apiKey: credential.key, connection };
       if (optionKey) return { apiKey: optionKey };
       return undefined;
@@ -69,8 +68,16 @@ const plugin: Plugin.Plugin = {
       };
       // An unchanged list needs no reload on every poll.
       if (JSON.stringify(next ?? null) === JSON.stringify(inventory ?? null)) return;
+      // The transform reads inventory during the reload. Restored when the
+      // reload fails, so the next poll sees a difference and tries again.
+      const previous = inventory;
       inventory = next;
-      await ctx.provider.reload();
+      try {
+        await ctx.provider.reload();
+      } catch (error) {
+        inventory = previous;
+        throw error;
+      }
     };
 
     // Refreshes run one after another. A failed one keeps the last inventory,
@@ -99,15 +106,25 @@ const plugin: Plugin.Plugin = {
     timer.unref();
     const lifecycle = new AbortController();
     void (async () => {
-      const events = ctx.event.subscribe({ types: ["credential.switched"], signal: lifecycle.signal });
+      // switched: another key became active; updated: the active key was replaced in place.
+      const events = ctx.event.subscribe({
+        types: ["credential.switched", "credential.updated"],
+        signal: lifecycle.signal,
+      });
       for await (const event of events) {
-        if (event.type === "credential.switched" && event.data.integrationID === PROVIDER_ID) void attempt();
+        if (event.data.integrationID === PROVIDER_ID) void attempt();
       }
-    })().catch(() => {});
+      throw new Error("event stream ended");
+    })().catch((error: unknown) => {
+      if (lifecycle.signal.aborted) return;
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(`[konduit plugin] key changes are no longer noticed until restart (${reason})`);
+    });
 
-    return () => {
+    return async () => {
       clearInterval(timer);
       lifecycle.abort();
+      await Promise.all([providerTransform.dispose(), integrationTransform.dispose()]);
     };
   },
 };

@@ -27,14 +27,39 @@ describe("toChatModels", () => {
     const odd = [
       konduitModel({ id: "scaleway/model@variant" }),
       konduitModel({ id: "scaleway/other", pricing: { currency: "EUR", unit: "micro_eur_per_audio_hour", input: 1, output: null } }),
+      konduitModel({ id: "scaleway/no-window", context_window: 0 }),
+      konduitModel({ id: "scaleway/odd-window", context_window: 4096.5 }),
       konduitModel({ id: "scaleway/good" }),
     ];
     expect(toChatModels(odd).map((model) => model.id)).toEqual(["scaleway/good"]);
   });
 
-  it("falls back to a conservative output cap, never above the context window", () => {
-    const [model] = toChatModels([konduitModel({ id: "a/b", context_window: 4096, max_output_tokens: null })]);
-    expect(model?.maxOutputTokens).toBe(4096);
+  it("falls back to 8192 output tokens, or a quarter of a small context window", () => {
+    const caps = toChatModels([
+      konduitModel({ id: "a/large", context_window: 128000, max_output_tokens: null }),
+      konduitModel({ id: "a/small", context_window: 4096, max_output_tokens: null }),
+      konduitModel({ id: "a/zero", context_window: 4096, max_output_tokens: 0 }),
+      konduitModel({ id: "a/fraction", context_window: 4096, max_output_tokens: 100.5 }),
+    ]).map((model) => [model.id, model.maxOutputTokens]);
+    expect(caps).toEqual([
+      ["a/fraction", 1024],
+      ["a/large", 8192],
+      ["a/small", 1024],
+      ["a/zero", 1024],
+    ]);
+  });
+
+  it("passes a published output cap through, clamped to the context window", () => {
+    const caps = toChatModels([
+      konduitModel({ id: "a/b", context_window: 4096, max_output_tokens: 4000 }),
+      konduitModel({ id: "a/c", context_window: 4096, max_output_tokens: 32768 }),
+    ]).map((model) => model.maxOutputTokens);
+    expect(caps).toEqual([4000, 4096]);
+  });
+
+  it("marks deprecated deployments", () => {
+    const deprecated = toChatModels(FIXTURE_MODELS).filter((model) => model.deprecated).map((model) => model.id);
+    expect(deprecated).toEqual(["scaleway/pixtral-12b-2409"]);
   });
 
   it("prices output like input when konduit reports no output price", () => {

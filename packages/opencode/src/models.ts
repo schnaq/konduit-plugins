@@ -36,7 +36,7 @@ export function toOpencodeModel(model: ChatModel): Model.Info {
         cache: { read: price(model.cost.cacheRead), write: price(model.cost.cacheWrite) },
       },
     ],
-    status: "active",
+    status: model.deprecated ? "deprecated" : "active",
     enabled: true,
     limit: {
       context: model.contextWindow,
@@ -58,6 +58,10 @@ export function providerInfo(baseURL: string, apiKey?: string): Provider.Info {
     // the provider is only added once a key has listed its models.
     activation: "enabled",
     package: "@opencode/ai/providers/openai-compatible",
+    // Inherited by every model. For an unknown host opencode sends the cap as
+    // max_completion_tokens, which konduit forwards untouched to upstreams
+    // that only all know max_tokens.
+    compatibility: { maxTokensField: "max_tokens" },
     settings: apiKey ? { baseURL, apiKey } : { baseURL },
   };
 }

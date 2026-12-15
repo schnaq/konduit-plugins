@@ -101,6 +101,7 @@ models yourself and they do not update. Take each model's
       "name": "konduit",
       "env": ["KONDUIT_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
+      "compatibility": { "maxTokensField": "max_tokens" },
       "settings": { "baseURL": "https://api.konduit.eu/v1" },
       "models": {
         "scaleway/gpt-oss-120b": {
@@ -121,13 +122,18 @@ The numbers above are an example, not konduit's current prices.
 | konduit (`GET /v1/models`) | opencode |
 | --- | --- |
 | `context_window` | `limit.context` |
-| `max_output_tokens` | `limit.output`; when konduit publishes none, 8,192 (capped at the context window), because opencode sends this as `max_tokens` with every request |
+| `max_output_tokens` | `limit.output`, capped at the context window; when konduit publishes none, 8,192 or a quarter of the context window, whichever is smaller, because opencode sends this as `max_tokens` with every request |
 | `capabilities.tools` | `capabilities.tools` |
 | `capabilities.vision` | `image` in `capabilities.input` |
 | `pricing` input, output, cache read, cache write | `cost`, in EUR (see above) |
 | `reasoning` | nothing: opencode expresses reasoning only as effort variants, and konduit does not publish which controls a deployment accepts |
+| `deployment.status` | `status`: `deprecated` or `active` |
 
 Only chat deployments that konduit marks `active` or `deprecated` are listed.
+
+The provider sets `compatibility.maxTokensField` to `max_tokens`: for a host it
+does not know, opencode would send the output cap as `max_completion_tokens`,
+which konduit forwards untouched to upstreams that do not all accept it.
 
 ## Develop
 

@@ -6,19 +6,17 @@ import {
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
   KONDUIT_API_KEY_ENV,
-  KONDUIT_BASE_URL_ENV,
+  KONDUIT_PROVIDER_ID,
   fetchChatModels,
-  normalizeBaseUrl,
+  resolveBaseUrl,
 } from "@konduiteu/catalog";
-import { PROVIDER_ID, toPiModels } from "./models.ts";
+import { toPiModels } from "./models.ts";
 
-const baseUrl = normalizeBaseUrl(process.env[KONDUIT_BASE_URL_ENV]);
+const baseUrl = resolveBaseUrl();
 
 async function listModels(apiKey: string, signal?: AbortSignal) {
-  // A hung gateway must not stall pi's startup.
-  const timeout = AbortSignal.timeout(3000);
-  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  return toPiModels(await fetchChatModels({ apiKey, baseUrl, signal: combined }), baseUrl);
+  // A hung gateway must not stall pi's startup for long.
+  return toPiModels(await fetchChatModels({ apiKey, baseUrl, signal, timeoutMs: 3000 }), baseUrl);
 }
 
 export default async function (pi: ExtensionAPI) {
@@ -34,7 +32,7 @@ export default async function (pi: ExtensionAPI) {
 
   pi.registerProvider(
     createProvider({
-      id: PROVIDER_ID,
+      id: KONDUIT_PROVIDER_ID,
       name: "konduit",
       baseUrl,
       // pi's stored login wins over the env var; either reaches fetchModels as context.credential.

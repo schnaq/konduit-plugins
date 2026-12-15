@@ -1,7 +1,7 @@
 import { toChatModels } from "@konduiteu/catalog";
 import { describe, expect, it } from "vitest";
 import { FIXTURE_MODELS } from "../../../test-support/fixture.ts";
-import { FALLBACK_OUTPUT_TOKENS, providerInfo, toOpencodeModel } from "./models.ts";
+import { providerInfo, toOpencodeModel } from "./models.ts";
 
 const models = toChatModels(FIXTURE_MODELS).map(toOpencodeModel);
 const byId = (id: string) => {
@@ -37,17 +37,6 @@ describe("toOpencodeModel", () => {
       capabilities: { input: ["text", "image"] },
       cost: [{ input: 0.25, output: 1.5, cache: { read: 0.025, write: 0 } }],
     });
-  });
-
-  it("falls back to a conservative output limit when none is published", () => {
-    expect(byId("hetzner/qwen3.6-35b-a3b:fp8").limit).toEqual({ context: 262144, output: FALLBACK_OUTPUT_TOKENS });
-  });
-
-  it("never asks for more output than the context window holds", () => {
-    const [chat] = toChatModels(FIXTURE_MODELS);
-    if (!chat) throw new Error("fixture is empty");
-    const model = toOpencodeModel({ ...chat, contextWindow: 4096, maxOutputTokens: null });
-    expect(model.limit).toEqual({ context: 4096, output: 4096 });
   });
 
   it("reports no tool support when the deployment has none", () => {

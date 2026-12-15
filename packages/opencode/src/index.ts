@@ -1,18 +1,18 @@
 import {
   fetchChatModels,
   KONDUIT_API_KEY_ENV,
-  KONDUIT_BASE_URL_ENV,
-  normalizeBaseUrl,
+  KONDUIT_PROVIDER_ID as PROVIDER_ID,
+  resolveBaseUrl,
 } from "@konduiteu/catalog";
 import type { Model, Plugin } from "@opencode/plugin";
-import { PROVIDER_ID, PROVIDER_NAME, providerInfo, toOpencodeModel } from "./models.ts";
+import { PROVIDER_NAME, providerInfo, toOpencodeModel } from "./models.ts";
 
 // The built-in local providers poll every 30 s; a hosted catalogue changes far
 // less often, so a few minutes keeps new deployments visible without traffic.
 const REFRESH_INTERVAL_MS = 5 * 60_000;
 
 type Connection = NonNullable<Awaited<ReturnType<Plugin.Context["integration"]["connection"]["active"]>>>;
-type Inventory = { models: Model.Info[]; optionKey?: string; connection?: Connection };
+type Inventory = { models: Model.Info[]; connection?: Connection };
 
 function option(options: Plugin.Context["options"], name: string): string | undefined {
   const value: unknown = options[name];
@@ -22,9 +22,9 @@ function option(options: Plugin.Context["options"], name: string): string | unde
 // Types only from @opencode/plugin: opencode supplies the runtime, so the
 // published package has no dependency to install.
 const plugin: Plugin.Plugin = {
-  id: "konduit",
+  id: PROVIDER_ID,
   async setup(ctx) {
-    const baseURL = normalizeBaseUrl(option(ctx.options, "baseURL") ?? process.env[KONDUIT_BASE_URL_ENV]);
+    const baseURL = resolveBaseUrl(option(ctx.options, "baseURL"));
     const optionKey = option(ctx.options, "apiKey");
 
     // Registered even without a key, so konduit shows up in /connect and
@@ -42,11 +42,12 @@ const plugin: Plugin.Plugin = {
     await ctx.provider.transform((editor) => {
       if (!inventory) return;
       editor.add({
-        info: providerInfo(baseURL, inventory.optionKey),
+        // Without a connection the models were listed with the option key.
+        info: providerInfo(baseURL, inventory.connection ? undefined : optionKey),
         models: inventory.models,
         // Bound to the connection that listed them, so opencode hides these
         // models as soon as the user switches or removes that key.
-        ...(inventory.connection ? { sourceConnection: inventory.connection } : {}),
+        sourceConnection: inventory.connection,
       });
     });
 
@@ -60,37 +61,42 @@ const plugin: Plugin.Plugin = {
       return undefined;
     };
 
-    let published = "null";
-    let failing = false;
     const refresh = async () => {
       const key = await resolveKey();
       const next: Inventory | undefined = key && {
         models: (await fetchChatModels({ apiKey: key.apiKey, baseUrl: baseURL })).map(toOpencodeModel),
-        ...(key.connection ? { connection: key.connection } : { optionKey: key.apiKey }),
+        connection: key.connection,
       };
-      failing = false;
-      const fingerprint = JSON.stringify(next ?? null);
-      if (fingerprint === published) return;
-      published = fingerprint;
+      // An unchanged list needs no reload on every poll.
+      if (JSON.stringify(next ?? null) === JSON.stringify(inventory ?? null)) return;
       inventory = next;
       await ctx.provider.reload();
     };
 
-    // A failed refresh keeps the last inventory, like the built-in local
-    // providers, and is reported once per outage rather than on every poll.
+    // Refreshes run one after another. A failed one keeps the last inventory,
+    // like the built-in local providers, and is reported once per outage
+    // rather than on every poll.
     let queue = Promise.resolve();
-    const attempt = () =>
-      (queue = queue.then(refresh).catch((error: unknown) => {
-        if (failing) return;
-        failing = true;
-        console.warn(`[konduit plugin] ${error instanceof Error ? error.message : String(error)}`);
-      }));
+    let failing = false;
+    const attempt = () => {
+      queue = queue.then(refresh).then(
+        () => {
+          failing = false;
+        },
+        (error: unknown) => {
+          if (failing) return;
+          failing = true;
+          console.warn(`[konduit plugin] ${error instanceof Error ? error.message : String(error)}`);
+        },
+      );
+      return queue;
+    };
 
     // Awaited once so a session started right away can already pick a konduit model.
     await attempt();
 
     const timer = setInterval(attempt, REFRESH_INTERVAL_MS);
-    timer.unref?.();
+    timer.unref();
     const lifecycle = new AbortController();
     void (async () => {
       const events = ctx.event.subscribe({ types: ["credential.switched"], signal: lifecycle.signal });

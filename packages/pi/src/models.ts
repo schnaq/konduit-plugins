@@ -1,12 +1,5 @@
-import type { ChatModel } from "@konduiteu/catalog";
+import { KONDUIT_PROVIDER_ID, type ChatModel } from "@konduiteu/catalog";
 import type { Model } from "@earendil-works/pi-ai/compat";
-
-export const PROVIDER_ID = "konduit";
-
-// konduit publishes no output cap for some deployments. A too-high value makes
-// the upstream reject the request, a too-low one only shortens a single reply,
-// so fall back to the low end of what coding models usually allow.
-const FALLBACK_MAX_TOKENS = 8192;
 
 // Only where konduit differs from pi's URL-based guess for an unknown host:
 // - supportsStore: konduit forwards unknown fields untouched to open-weight
@@ -33,13 +26,13 @@ export function toPiModel(model: ChatModel, baseUrl: string): Model<"openai-comp
     id: model.id,
     name: model.name,
     api: "openai-completions",
-    provider: PROVIDER_ID,
+    provider: KONDUIT_PROVIDER_ID,
     baseUrl,
     reasoning: model.reasoning,
     input: model.vision ? ["text", "image"] : ["text"],
     cost: { ...model.cost },
     contextWindow: model.contextWindow,
-    maxTokens: Math.min(model.maxOutputTokens ?? FALLBACK_MAX_TOKENS, model.contextWindow),
+    maxTokens: model.maxOutputTokens,
     compat: { ...COMPAT },
   };
 }

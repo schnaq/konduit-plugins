@@ -47,7 +47,7 @@
     }
   },
   "devDependencies": {
-    "@konduiteu/catalog": "^0.0.0",
+    "@konduiteu/catalog": "*",
     "@opencode/plugin": "^2.5.1"
   }
 }

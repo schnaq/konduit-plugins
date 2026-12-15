@@ -42,15 +42,6 @@ describe("toPiModels", () => {
     });
   });
 
-  it("falls back to a conservative output cap, never above the context window", () => {
-    expect(byId("hetzner/qwen3.6-35b-a3b:fp8").maxTokens).toBe(8192);
-    const [tiny] = toPiModels(
-      [{ ...toChatModels(FIXTURE_MODELS)[0]!, contextWindow: 4096, maxOutputTokens: null }],
-      BASE,
-    );
-    expect(tiny?.maxTokens).toBe(4096);
-  });
-
   it("sets the compat flags konduit needs", () => {
     expect(byId("scaleway/gpt-oss-120b").compat).toEqual({
       supportsStore: false,

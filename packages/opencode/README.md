@@ -121,7 +121,7 @@ The numbers above are an example, not konduit's current prices.
 | konduit (`GET /v1/models`) | opencode |
 | --- | --- |
 | `context_window` | `limit.context` |
-| `max_output_tokens` | `limit.output`; when konduit publishes none, 16,384 (capped at the context window), because opencode sends this as `max_tokens` with every request |
+| `max_output_tokens` | `limit.output`; when konduit publishes none, 8,192 (capped at the context window), because opencode sends this as `max_tokens` with every request |
 | `capabilities.tools` | `capabilities.tools` |
 | `capabilities.vision` | `image` in `capabilities.input` |
 | `pricing` input, output, cache read, cache write | `cost`, in EUR (see above) |

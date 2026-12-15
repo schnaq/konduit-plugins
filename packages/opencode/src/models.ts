@@ -1,14 +1,7 @@
-import type { ChatModel } from "@konduiteu/catalog";
+import { KONDUIT_PROVIDER_ID, type ChatModel } from "@konduiteu/catalog";
 import type { Model, Provider } from "@opencode/plugin";
 
-export const PROVIDER_ID = "konduit";
 export const PROVIDER_NAME = "konduit";
-
-// opencode sends the output limit as max_tokens on every request. Without a
-// published cap, ask for less than opencode's own 32k default: an upstream
-// with an unpublished smaller cap rejects the whole request, while a short
-// limit only means a long answer continues in the next turn.
-export const FALLBACK_OUTPUT_TOKENS = 16_384;
 
 type Cost = Model.Info["cost"][number];
 type Price = Cost["input"];
@@ -20,13 +13,14 @@ type Price = Cost["input"];
  * as effort variants, and konduit does not say which controls a deployment
  * accepts. Reasoning output itself streams through without any setting.
  */
+const price = (eur: number) => eur as Price;
+
 export function toOpencodeModel(model: ChatModel): Model.Info {
   const id = model.id as Model.ID;
-  const price = (eur: number) => eur as Price;
   return {
     id,
     modelID: id,
-    providerID: PROVIDER_ID as Provider.ID,
+    providerID: KONDUIT_PROVIDER_ID as Provider.ID,
     name: model.name,
     capabilities: {
       tools: model.tools,
@@ -46,7 +40,7 @@ export function toOpencodeModel(model: ChatModel): Model.Info {
     enabled: true,
     limit: {
       context: model.contextWindow,
-      output: Math.min(model.maxOutputTokens ?? FALLBACK_OUTPUT_TOKENS, model.contextWindow),
+      output: model.maxOutputTokens,
     },
   };
 }
@@ -58,7 +52,7 @@ export function toOpencodeModel(model: ChatModel): Model.Info {
  */
 export function providerInfo(baseURL: string, apiKey?: string): Provider.Info {
   return {
-    id: PROVIDER_ID as Provider.ID,
+    id: KONDUIT_PROVIDER_ID as Provider.ID,
     name: PROVIDER_NAME,
     // enabled, not auto: a key from the plugin options is no connection, and
     // the provider is only added once a key has listed its models.

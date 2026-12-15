@@ -1,0 +1,8 @@
+{
+  "name": "@konduiteu/catalog",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads konduit's GET /v1/models; bundled into each plugin, never published",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" }
+}

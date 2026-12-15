@@ -1,0 +1,20 @@
+{
+  "name": "konduit-plugins",
+  "private": true,
+  "description": "konduit provider plugins for coding agents",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.19" },
+  "workspaces": ["shared", "packages/*"],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,68 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FIXTURE_MODELS, konduitModel } from "../../test-support/fixture.ts";
+import { fetchChatModels, normalizeBaseUrl, toChatModels } from "./index.ts";
+
+describe("toChatModels", () => {
+  it("keeps active and deprecated chat deployments, sorted by id", () => {
+    expect(toChatModels(FIXTURE_MODELS).map((model) => model.id)).toEqual([
+      "hetzner/qwen3.6-35b-a3b:fp8",
+      "scaleway/gpt-oss-120b",
+      "scaleway/pixtral-12b-2409",
+    ]);
+  });
+
+  it("converts micro-EUR prices and reads capabilities", () => {
+    const [qwen] = toChatModels(FIXTURE_MODELS);
+    expect(qwen).toMatchObject({
+      name: "Qwen3.6 35B",
+      contextWindow: 262144,
+      maxOutputTokens: null,
+      vision: true,
+      tools: true,
+      cost: { input: 0.25, output: 1.5, cacheRead: 0.025, cacheWrite: 0 },
+    });
+  });
+
+  it("skips rows it cannot read instead of failing the whole list", () => {
+    const odd = [
+      konduitModel({ id: "scaleway/model@variant" }),
+      konduitModel({ id: "scaleway/other", pricing: { currency: "EUR", unit: "micro_eur_per_audio_hour", input: 1, output: null } }),
+      konduitModel({ id: "scaleway/good" }),
+    ];
+    expect(toChatModels(odd).map((model) => model.id)).toEqual(["scaleway/good"]);
+  });
+
+  it("prices output like input when konduit reports no output price", () => {
+    const [model] = toChatModels([
+      konduitModel({ id: "a/b", pricing: { currency: "EUR", unit: "micro_eur_per_million_tokens", input: 200000, output: null } }),
+    ]);
+    expect(model?.cost.output).toBe(0.2);
+  });
+});
+
+describe("fetchChatModels", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends the key as a bearer token to {baseUrl}/models", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ object: "list", data: FIXTURE_MODELS }));
+    vi.stubGlobal("fetch", fetchMock);
+    const models = await fetchChatModels({ apiKey: "kdt-test", baseUrl: "http://localhost:1/v1/" });
+    expect(models).toHaveLength(3);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://localhost:1/v1/models");
+    expect(init.headers).toEqual({ Authorization: "Bearer kdt-test" });
+  });
+
+  it("throws on a refused key", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 401 })));
+    await expect(fetchChatModels({ apiKey: "bad" })).rejects.toThrow("answered 401");
+  });
+});
+
+describe("normalizeBaseUrl", () => {
+  it("defaults to the public API and trims trailing slashes", () => {
+    expect(normalizeBaseUrl(undefined)).toBe("https://api.konduit.eu/v1");
+    expect(normalizeBaseUrl(" ")).toBe("https://api.konduit.eu/v1");
+    expect(normalizeBaseUrl("http://x/v1//")).toBe("http://x/v1");
+  });
+});

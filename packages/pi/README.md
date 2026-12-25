@@ -119,7 +119,7 @@ comes from the environment variable or from `/login`:
           "input": ["text"],
           "contextWindow": 128000,
           "maxTokens": 8192,
-          "cost": { "input": 0.15, "output": 0.6, "cacheRead": 0, "cacheWrite": 0 }
+          "cost": { "input": 0.15, "output": 0.6, "cacheRead": 0.15, "cacheWrite": 0 }
         }
       ]
     }
@@ -128,7 +128,9 @@ comes from the environment variable or from `/login`:
 ```
 
 Take ids, limits and prices from your own `GET https://api.konduit.eu/v1/models`
-answer (it needs a key); the values above are placeholders.
+answer (it needs a key); the values above are placeholders. `cacheRead` is
+`pricing.cache_read`, or the input price where a model has none: konduit then
+bills cached prompt tokens as input.
 
 ## Contact
 

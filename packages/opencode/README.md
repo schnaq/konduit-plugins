@@ -110,7 +110,7 @@ models yourself and they do not update. Take each model's
         "scaleway/gpt-oss-120b": {
           "name": "GPT-OSS 120B",
           "limit": { "context": 128000, "output": 8192 },
-          "cost": { "input": 0.15, "output": 0.6 }
+          "cost": { "input": 0.15, "output": 0.6, "cache": { "read": 0.15 } }
         }
       }
     }
@@ -118,7 +118,9 @@ models yourself and they do not update. Take each model's
 }
 ```
 
-The numbers above are an example, not konduit's current prices.
+The numbers above are an example, not konduit's current prices. `cache.read` is
+`pricing.cache_read`, or the input price where a model has none: konduit then
+bills cached prompt tokens as input.
 
 ## Mapping
 
@@ -128,7 +130,7 @@ The numbers above are an example, not konduit's current prices.
 | `max_output_tokens` | `limit.output`, capped at the context window; when konduit publishes none, 8,192 or a quarter of the context window, whichever is smaller, because opencode sends this as `max_tokens` with every request |
 | `capabilities.tools` | `capabilities.tools` |
 | `capabilities.vision` | `image` in `capabilities.input` |
-| `pricing` input, output, cache read, cache write | `cost`, in EUR (see above) |
+| `pricing` input, output, cache read, cache write | `cost`, in EUR (see above); without a cache read price, the input price |
 | `reasoning` | nothing: opencode expresses reasoning only as effort variants, and konduit does not publish which controls a deployment accepts |
 | `deployment.status` | `status`: `deprecated` or `active` |
 

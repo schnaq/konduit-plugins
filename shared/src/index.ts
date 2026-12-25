@@ -99,7 +99,8 @@ export function toChatModels(models: KonduitModel[]): ChatModel[] {
         cost: {
           input: eur(model.pricing.input),
           output: eur(model.pricing.output ?? model.pricing.input),
-          cacheRead: eur(model.pricing.cache_read),
+          // A deployment without a cache price has its cached tokens billed as input.
+          cacheRead: eur(model.pricing.cache_read ?? model.pricing.input),
           cacheWrite: eur(model.pricing.cache_write),
         },
     }))

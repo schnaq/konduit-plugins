@@ -30,7 +30,7 @@ describe("toPiModels", () => {
       input: ["text"],
       contextWindow: 128000,
       maxTokens: 8192,
-      cost: { input: 0.15, output: 0.6, cacheRead: 0, cacheWrite: 0 },
+      cost: { input: 0.15, output: 0.6, cacheRead: 0.15, cacheWrite: 0 },
     });
   });
 

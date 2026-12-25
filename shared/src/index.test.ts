@@ -23,6 +23,15 @@ describe("toChatModels", () => {
     });
   });
 
+  it("prices cached prompt tokens as input where konduit publishes no cache price", () => {
+    const pricing = { currency: "EUR", unit: "micro_eur_per_million_tokens", input: 150000, output: 600000 };
+    const cacheRead = (overrides: { cache_read?: number }) =>
+      toChatModels([konduitModel({ id: "scaleway/some-model", pricing: { ...pricing, ...overrides } })])[0]?.cost.cacheRead;
+    expect(cacheRead({})).toBe(0.15);
+    expect(cacheRead({ cache_read: 15000 })).toBe(0.015);
+    expect(cacheRead({ cache_read: 0 })).toBe(0);
+  });
+
   it("names the operator, so one model served by two of them stays apart", () => {
     const names = toChatModels([
       konduitModel({ id: "stackit/gpt-oss-120b", display_name: "GPT-OSS 120B", deployment: { status: "active", provider_display_name: "STACKIT", variant: null } }),

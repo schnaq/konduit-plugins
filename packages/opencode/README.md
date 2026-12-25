@@ -69,9 +69,9 @@ opencode run --model konduit/scaleway/gpt-oss-120b "say OK"
 ```
 
 or pick one with `/models` in the TUI. Model ids are konduit's deployment
-ids behind `konduit/`, for example `konduit/hetzner/qwen3.6-35b-a3b:fp8`.
+ids behind `konduit/`, for example `konduit/stackit/gpt-oss-120b`.
 konduit serves some models from several operators, so each name in the picker
-says who runs it: `GPT-OSS 120B (STACKIT)`, `Qwen3.6 35B (Hetzner, fp8)`.
+says who runs it: `GPT-OSS 120B (STACKIT)`, `GPT-OSS 120B (Scaleway)`.
 
 The list is read when opencode starts, when you connect or switch a konduit
 key, and every five minutes after that. If konduit cannot be reached, the

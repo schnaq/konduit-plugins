@@ -28,7 +28,7 @@ describe("toOpencodeModel", () => {
     expect(byId("scaleway/gpt-oss-120b")).toMatchObject({
       limit: { context: 128000, output: 8192 },
       capabilities: { tools: true, input: ["text"], output: ["text"] },
-      cost: [{ input: 0.15, output: 0.6, cache: { read: 0, write: 0 } }],
+      cost: [{ input: 0.15, output: 0.6, cache: { read: 0.15, write: 0 } }],
     });
   });
 

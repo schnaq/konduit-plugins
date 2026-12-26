@@ -1,6 +1,6 @@
 {
   "name": "@konduiteu/pi",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "konduit (EU AI inference gateway) as a model provider for the pi coding agent",
   "license": "MIT",
   "type": "module",
